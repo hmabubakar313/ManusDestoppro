@@ -1,0 +1,28 @@
+# OpenManus Production - Fase 1: Browser Automation
+# Dependencias para automatización del navegador real
+
+# Core dependencies
+langchain==0.1.0
+langchain-openai==0.0.5
+pydantic==2.5.0
+python-dotenv==1.0.0
+
+# Memory and persistence
+mem0==0.1.0
+chromadb==0.4.0
+
+# Browser automation (Fase 1)
+playwright==1.40.0
+
+# Code execution
+e2b-code-interpreter==0.0.8
+
+# Async and concurrency
+asyncio==3.4.3
+
+# Testing
+pytest==7.4.0
+pytest-asyncio==0.21.0
+
+# Utilities
+requests==2.31.0

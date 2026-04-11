@@ -1,0 +1,60 @@
+# ManusDesktopPro v2 — Dependencias
+# Stack: Ollama (local-first) + LangGraph + Chainlit + pyngrok
+# ⚠ Eliminadas: langchain-openai, e2b-code-interpreter, asyncio (built-in), sqlite3-binary
+# ⚠ Eliminadas: mem0 (reemplazado por ChromaDB directo sin OpenAI)
+
+# ─── Core Framework ───────────────────────────────────────────────────────────
+pydantic>=2.5.0
+python-dotenv>=1.0.0
+
+# ─── LangChain (sin OpenAI) ───────────────────────────────────────────────────
+langchain>=0.1.0
+langchain-core>=0.2.0
+# NOTA: langchain-openai eliminado — se usa Ollama exclusivamente
+
+# ─── LLM Local (Ollama) ───────────────────────────────────────────────────────
+# Modelos: qwen3:4b (planner/executor), gemma3:4b (critic), smollm3:3b (router)
+ollama>=0.2.0
+
+# ─── LangGraph (flujo multi-agente) ───────────────────────────────────────────
+langgraph>=0.1.0
+
+# ─── Interfaz Gráfica (Chainlit) ──────────────────────────────────────────────
+chainlit>=1.0.0
+
+# ─── Túneles Reversos (pyngrok) ───────────────────────────────────────────────
+pyngrok>=7.0.0
+
+# ─── Automatización del Navegador ─────────────────────────────────────────────
+playwright>=1.40.0
+pyautogui
+
+# ─── Memoria Persistente (ChromaDB sin OpenAI) ────────────────────────────────
+chromadb>=0.4.0
+
+# ─── HTTP Async (para offload a Colab) ────────────────────────────────────────
+aiohttp>=3.9.0
+requests>=2.31.0
+
+# ─── Utilidades del Sistema ───────────────────────────────────────────────────
+psutil>=5.9.0
+
+# ─── Testing ──────────────────────────────────────────────────────────────────
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+
+# ─── Notas de instalación ─────────────────────────────────────────────────────
+# 1. Instalar Ollama: https://ollama.ai/download
+# 2. Descargar modelos:
+#    ollama pull qwen3:4b       # Planner + Executor
+#    ollama pull gemma3:4b      # Critic / Verifier
+#    ollama pull smollm3:3b     # Router / Pre-procesador
+# 3. Instalar dependencias de Playwright:
+#    playwright install chromium
+# 4. (Opcional) Configurar ngrok:
+#    export NGROK_AUTH_TOKEN=tu_token
+# 5. (Opcional) Modo host para launch_app:
+#    export HOST_MODE=true
+# 6. (Opcional) Offload a Colab:
+#    export COLAB_API_URL=https://tu-colab-api.ngrok.io
+#    export COLAB_API_KEY=tu_clave

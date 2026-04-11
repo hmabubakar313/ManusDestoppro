@@ -1,0 +1,38 @@
+[project]
+# Nombre del proyecto
+name = "ManusDesktopPro"
+
+# Habilitar telemetría (false para privacidad)
+enable_telemetry = false
+
+# Tiempo de expiración de la sesión (segundos)
+session_timeout = 3600
+
+# Modo de caché
+cache = false
+
+[features]
+# Habilitar subida de archivos
+multi_modal = true
+
+# Habilitar LaTeX
+latex = false
+
+# Habilitar ejecución de código en el chat
+unsafe_allow_html = false
+
+[UI]
+# Nombre mostrado en la interfaz
+name = "ManusDesktopPro"
+
+# Descripción
+description = "Agente autónomo local-first con 4 LLMs especializados"
+
+# Tema por defecto
+default_theme = "dark"
+
+# Colapsar el sidebar por defecto
+default_collapse_content = false
+
+[meta]
+generated_by = "ManusDesktopPro v2"
