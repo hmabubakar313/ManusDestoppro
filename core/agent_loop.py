@@ -13,19 +13,19 @@ import traceback
 import datetime
 from typing import Dict, Any, Optional
 
-from ..planner.task_planner import TaskPlanner
-from ..executor.codeact_executor import CodeActExecutor
-from ..memory.state_manager import PersistentStateManager
-from ..tasks.task_state import TaskStep, TaskStatus, StepStatus, TaskState
-from .reflection import ReflectionSystem, ReflectionDecision
-from .strategy_engine import StrategyEngine, ExecutionStrategy
-from ..tools.registry import ToolRegistry
-from .permissions import PermissionManager
-from .correction_engine import CorrectionEngine
-from .multi_agent_system import MultiAgentSystem
-from .ollama_client import OllamaClient
-from .langgraph_flow import create_agent_workflow, AgentState
-from ..planner.task_divider import TaskDivider
+from planner.task_planner import TaskPlanner
+from executor.codeact_executor import CodeActExecutor
+from memory.state_manager import PersistentStateManager
+from tasks.task_state import TaskStep, TaskStatus, StepStatus, TaskState
+from core.reflection import ReflectionSystem, ReflectionDecision
+from core.strategy_engine import StrategyEngine, ExecutionStrategy
+from tools.registry import ToolRegistry
+from core.permissions import PermissionManager
+from core.correction_engine import CorrectionEngine
+from core.multi_agent_system import MultiAgentSystem
+from core.ollama_client import OllamaClient
+from core.langgraph_flow import create_agent_workflow, AgentState
+from planner.task_divider import TaskDivider
 
 
 class AgentLoop:

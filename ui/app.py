@@ -24,6 +24,14 @@ import chainlit as cl
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.ollama_client import OllamaClient
+from core.orchestration.state_engine import GraphState
+from core.orchestration.intent_agent import IntentAgent
+from core.orchestration.planner_agent import PlannerAgent
+from core.orchestration.tool_router_agent import ToolRouterAgent
+from core.orchestration.dag_executor import DAGExecutor
+from core.orchestration.memory_subsystem import MemorySubsystem
+from core.orchestration.refiner_agent import ReflectiveRefinerAgent
+from core.model_router import ModelRouter
 from core.permissions import PermissionManager, UIMode
 from core.correction_engine import CorrectionEngine
 from core.multi_agent_system import MultiAgentSystem
@@ -41,7 +49,7 @@ from tools.registry import ToolRegistry
 # Ruta de datos configurable vía env var MANUS_DATA_PATH (sin hardcoding)
 DATA_PATH = os.environ.get(
     "MANUS_DATA_PATH",
-    os.path.join(os.path.expanduser("~"), "ManusDesktopPro", "data"),
+    os.path.join(os.getcwd(), "data"),
 )
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
@@ -69,6 +77,16 @@ def get_components():
         state_manager=state_manager,
         ollama_client=ollama_client,
     )
+    
+    # New Autonomous Orchestration Pipeline (Phase 2)
+    intent_agent = IntentAgent(ollama_client=ollama_client)
+    planner_agent = PlannerAgent(ollama_client=ollama_client)
+    tool_router = ToolRouterAgent(ollama_client=ollama_client, tool_registry=registry)
+    dag_executor = DAGExecutor(tool_router=tool_router)
+    memory_subsystem = MemorySubsystem()
+    refiner_agent = ReflectiveRefinerAgent(ollama_client=ollama_client)
+    model_router = ModelRouter()
+
     return {
         "state_manager": state_manager,
         "ollama_client": ollama_client,
@@ -77,6 +95,12 @@ def get_components():
         "multi_agent": multi_agent,
         "task_divider": task_divider,
         "correction_engine": correction_engine,
+        "intent_agent": intent_agent,
+        "planner_agent": planner_agent,
+        "dag_executor": dag_executor,
+        "memory_subsystem": memory_subsystem,
+        "refiner_agent": refiner_agent,
+        "model_router": model_router,
     }
 
 
@@ -182,149 +206,86 @@ async def on_message(message: cl.Message):
 # Ejecución del agente con streaming de progreso
 # ---------------------------------------------------------------------------
 
-async def run_agent_task(goal: str, components: dict):
-    """Ejecuta el agente y muestra el progreso en tiempo real."""
-    state_manager: PersistentStateManager = components["state_manager"]
-    task_divider: TaskDivider = components["task_divider"]
-    multi_agent: MultiAgentSystem = components["multi_agent"]
+async def run_agent_task(user_input: str, components: dict):
+    """Ejecuta la pipeline de orquestación autónoma (Fase 2)."""
+    # Initialize state
+    state = GraphState(user_input=user_input)
+    
+    # Components
+    intent_agent: IntentAgent = components["intent_agent"]
+    planner_agent: PlannerAgent = components["planner_agent"]
+    dag_executor: DAGExecutor = components["dag_executor"]
+    memory_subsystem: MemorySubsystem = components["memory_subsystem"]
+    refiner_agent: ReflectiveRefinerAgent = components["refiner_agent"]
+    model_router: ModelRouter = components["model_router"]
+    ollama_client: OllamaClient = components["ollama_client"]
 
-    # Mensaje de inicio con indicador de progreso
-    task_msg = cl.Message(content=f"**Objetivo**: {goal}\n\n⏳ Iniciando...", author="Agente")
+    # Session ID display
+    task_msg = cl.Message(content=f"**Session**: `{state.session_id}`\n⏳ Booting Autonomous Engine...", author="Agente")
     await task_msg.send()
 
-    # --- Paso 1: División de tarea ---
-    await _update_task_msg(task_msg, goal, "🔀 Dividiendo tarea con Router (SmolLM3)...")
-
-    try:
-        division = task_divider.divide(goal)
-        division_summary = task_divider.get_division_summary(division)
-
+    # --- STEP 1: Intent & Context Enrichment ---
+    await _update_task_msg(task_msg, user_input, "🧠 Analyzing Intent & Context...")
+    # Read memory if available
+    last_context = memory_subsystem.read_memory(state.session_id, "last_context")
+    if last_context:
+        state.update(memory_context=last_context)
+    
+    intent_data = await asyncio.to_thread(intent_agent.run, state)
+    
+    if intent_data.get("requires_clarification"):
         await cl.Message(
-            content=f"**División de tarea:**\n```\n{division_summary}\n```",
-            author="TaskDivider",
-            indent=1,
-        ).send()
-    except Exception as exc:
-        await cl.Message(
-            content=f"⚠️ TaskDivider no disponible: {exc}. Continuando con planificación directa.",
-            author="Sistema",
-        ).send()
-        division = None
-
-    # --- Paso 2: Planificación ---
-    await _update_task_msg(task_msg, goal, "📋 Generando plan con Planner (Qwen3-4B)...")
-
-    try:
-        context = state_manager.retrieve_relevant_context(goal) or ""
-        past_lessons = state_manager.get_agent_memory("planner", "lessons") or ""
-        division_info = ""
-        if division:
-            division_info = f"\nDivisión: {division.routing_summary}"
-
-        plan_steps = multi_agent.plan(
-            goal=goal,
-            context=context + division_info,
-            lessons=str(past_lessons),
-        )
-
-        # Mostrar subtareas como lista
-        steps_content = "\n".join(
-            [f"{i+1}. [{s.tool}] {s.description}" for i, s in enumerate(plan_steps)]
-        )
-        await cl.Message(
-            content=f"**Plan generado ({len(plan_steps)} pasos):**\n```\n{steps_content}\n```",
-            author="Planner",
-            indent=1,
-        ).send()
-
-        # Guardar plan
-        state_manager.save_plan(
-            goal,
-            [{"description": s.description, "tool": s.tool} for s in plan_steps],
-        )
-
-    except Exception as exc:
-        await cl.Message(
-            content=f"❌ Error en planificación: {exc}",
-            author="Sistema",
+            content=f"❓ **Clarification Needed**: {', '.join(intent_data.get('missing_info', []))}",
+            author="IntentAgent",
         ).send()
         return
 
-    # --- Paso 3: Ejecución con progreso ---
-    await _update_task_msg(task_msg, goal, f"⚙️ Ejecutando {len(plan_steps)} pasos...")
+    # --- STEP 2: DAG Planning ---
+    await _update_task_msg(task_msg, user_input, "🧭 Generating Execution DAG...")
+    plan_data = await asyncio.to_thread(planner_agent.run, state)
+    
+    # Display DAG in UI
+    nodes = plan_data.get("nodes", [])
+    dag_viz = "\n".join([f"- `{n['id']}`: {n['task']} (Agent: {n['agent']})" for n in nodes])
+    await cl.Message(
+        content=f"**Execution Plan ({len(nodes)} nodes):**\n{dag_viz}",
+        author="PlannerAgent",
+    ).send()
 
-    completed = 0
-    failed = 0
+    # --- STEP 3: Parallel Execution (DAG) ---
+    await _update_task_msg(task_msg, user_input, "⚙️ Executing Task Graph...")
+    
+    # Set model for execution based on complexity
+    selected_model = model_router.select_model(
+        intent_data.get("task_type", "general"),
+        intent_data.get("estimated_complexity", "moderate")
+    )
+    ollama_client.set_model_for_agent("executor", selected_model)
+    
+    execution_results = await dag_executor.run(state)
+    
+    # Update memory after execution
+    memory_subsystem.update_memory_context(state)
 
-    for i, step in enumerate(plan_steps):
-        step_msg = cl.Message(
-            content=f"**[{i+1}/{len(plan_steps)}]** `{step.tool}` — {step.description}",
-            author="Executor",
-            indent=1,
-        )
-        await step_msg.send()
+    # --- STEP 4: Reflective Refinement ---
+    await _update_task_msg(task_msg, user_input, "✨ Finalizing & Reflecting...")
+    final_data = await asyncio.to_thread(refiner_agent.run, state)
+    
+    # Output streaming style
+    await cl.Message(
+        content=final_data.get("final_response", "Execution complete."),
+        author="Agente"
+    ).send()
 
-        # Simular ejecución (el action_engine real se conecta aquí)
-        await asyncio.sleep(0.1)
-
-        # Crítica del paso (Gemma-3-4B)
-        try:
-            critique = multi_agent.criticize(
-                goal=goal,
-                plan_steps=plan_steps,
-                execution_result={"step": step.description, "status": "simulated"},
-            )
-            decision = critique.get("decision", "CONTINUE")
-            success = critique.get("success", True)
-
-            if success:
-                completed += 1
-                await cl.Message(
-                    content=f"  ✅ Paso {i+1} completado. Decisión: `{decision}`",
-                    author="Critic",
-                    indent=2,
-                ).send()
-            else:
-                failed += 1
-                await cl.Message(
-                    content=(
-                        f"  ⚠️ Paso {i+1} con problemas.\n"
-                        f"  Decisión: `{decision}`\n"
-                        f"  Feedback: {critique.get('feedback', '')[:200]}"
-                    ),
-                    author="Critic",
-                    indent=2,
-                ).send()
-        except Exception as exc:
-            failed += 1
-            await cl.Message(
-                content=f"  ❌ Error en crítica del paso {i+1}: {exc}",
-                author="Sistema",
-                indent=2,
-            ).send()
+    if final_data.get("needs_replanning"):
+        await cl.Message(content="🔄 *Agent suggests re-planning due to incomplete results.*", author="Sistema").send()
 
     # --- Resultado final ---
-    status_icon = "✅" if failed == 0 else ("⚠️" if completed > 0 else "❌")
     await _update_task_msg(
         task_msg,
-        goal,
-        f"{status_icon} Completado: {completed}/{len(plan_steps)} pasos exitosos.",
+        user_input,
+        "✅ Tarea completada por el motor autónomo.",
     )
-
-    # Guardar en memoria del agente
-    state_manager.save_agent_memory(
-        agent_name="planner",
-        key="lessons",
-        value={
-            "goal": goal[:200],
-            "steps_count": len(plan_steps),
-            "completed": completed,
-            "failed": failed,
-        },
-    )
-
-    if division:
-        task_divider.mark_division_successful(goal)
 
 
 async def _update_task_msg(msg: cl.Message, goal: str, status: str):

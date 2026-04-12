@@ -13,9 +13,9 @@ Cada agente tiene su propio namespace de memoria en PersistentStateManager.
 import json
 from typing import List, Dict, Any, Optional
 
-from ..core.ollama_client import OllamaClient, AGENT_MODELS
-from ..tasks.task_state import TaskStep, StepStatus
-from ..memory.state_manager import PersistentStateManager
+from core.ollama_client import OllamaClient, AGENT_MODELS
+from tasks.task_state import TaskStep, StepStatus
+from memory.state_manager import PersistentStateManager
 
 
 # ---------------------------------------------------------------------------

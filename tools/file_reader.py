@@ -1,6 +1,6 @@
 import os
 from typing import Any, Dict
-from .base import BaseTool, ToolSchema
+from tools.base import BaseTool, ToolSchema
 
 class FileReaderTool(BaseTool):
     """Tool that reads local files safely."""

@@ -12,8 +12,9 @@ import os
 import subprocess
 import shutil
 import signal
-from typing import Dict, Any, Optional, List
-from .base import BaseTool
+from typing import Any, Dict, List, Optional, ClassVar
+from pydantic import ConfigDict
+from tools.base import BaseTool
 
 
 class LaunchAppTool(BaseTool):
@@ -37,11 +38,10 @@ class LaunchAppTool(BaseTool):
     tool_type: str = "workflow"
     permission_manager: Any = None
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     # Aplicaciones permitidas por defecto (lista blanca)
-    ALLOWED_APPS = {
+    ALLOWED_APPS: ClassVar[set] = {
         "firefox", "chromium", "chromium-browser", "google-chrome",
         "code", "vscode", "gedit", "nano", "vim",
         "terminal", "xterm", "gnome-terminal",
@@ -53,7 +53,7 @@ class LaunchAppTool(BaseTool):
     }
 
     # Comandos peligrosos bloqueados
-    BLOCKED_COMMANDS = {
+    BLOCKED_COMMANDS: ClassVar[set] = {
         "rm -rf /", "mkfs", "dd if=", ":(){ :|:& };:",
         "chmod 777 /", "chown root", "sudo rm",
         "mv /", "cp /dev/zero", "shred",

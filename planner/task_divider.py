@@ -14,8 +14,8 @@ import sqlite3
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 
-from ..core.ollama_client import OllamaClient
-from ..memory.state_manager import PersistentStateManager
+from core.ollama_client import OllamaClient
+from memory.state_manager import PersistentStateManager
 
 
 # ---------------------------------------------------------------------------

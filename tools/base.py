@@ -2,7 +2,7 @@
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 class ToolSchema(BaseModel):
     name: str
@@ -18,8 +18,7 @@ class BaseTool(BaseModel, ABC):
     output_schema: Dict = Field(default_factory=dict, description="JSON schema for tool output")
     tool_type: Literal["API", "code", "workflow"] = Field(..., description="Type of the tool")
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     @abstractmethod
     async def execute(self, **kwargs) -> Any:

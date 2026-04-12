@@ -23,7 +23,7 @@ import subprocess
 import json
 from typing import Optional, Dict, Any
 
-from ..tools.system_tools import GPUDetector
+from tools.system_tools import GPUDetector
 
 
 # ---------------------------------------------------------------------------

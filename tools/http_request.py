@@ -1,6 +1,6 @@
 import requests
 from typing import Any, Dict
-from .base import BaseTool, ToolSchema
+from tools.base import BaseTool, ToolSchema
 
 class HttpRequestTool(BaseTool):
     """Tool that performs basic HTTP GET requests."""

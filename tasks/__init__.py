@@ -1,1 +1,1 @@
-from .task_manager import TaskManager
+from tasks.task_manager import TaskManager

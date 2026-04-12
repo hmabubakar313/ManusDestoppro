@@ -1,8 +1,8 @@
 import json
 from typing import Any, Dict
-from ..tools.registry import ToolRegistry
-from ..tasks.task_state import TaskStep, StepStatus
-from ..memory.memory_layer import MemoryLayer
+from tools.registry import ToolRegistry
+from tasks.task_state import TaskStep, StepStatus
+from memory.memory_layer import MemoryLayer
 
 class ActionEngine:
     """

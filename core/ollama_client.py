@@ -27,6 +27,8 @@ AGENT_MODELS: Dict[str, str] = {
     "critic":   "gemma3:4b",
     # Router / Pre-procesador: SmolLM3-3B-Instruct (HuggingFaceTB uncensored)
     "router":   "smollm3:3b",
+    # Conversational: Qwen2.5-14B-Instruct (Capa de refinamiento de prompt)
+    "conversational": "qwen2.5:14b",
 }
 
 # Alias alternativos aceptados (nombres que el usuario puede pasar)
@@ -35,6 +37,10 @@ _MODEL_ALIASES: Dict[str, str] = {
     "qwen:4b-chat":                     "qwen3:4b",
     "qwen3-4b":                         "qwen3:4b",
     "qwen3:4b-instruct":                "qwen3:4b",
+    # Conversational aliases
+    "qwen2.5:14b":                      "qwen2.5:14b",
+    "qwen2.5-14b":                      "qwen2.5:14b",
+    "qwen2.5:14b-instruct":             "qwen2.5:14b",
     # Critic aliases
     "gemma:2b-it":                      "gemma3:4b",
     "gemma3-4b":                        "gemma3:4b",
@@ -82,13 +88,21 @@ class OllamaClient:
         """Descarga un modelo si aún no ha sido descargado en esta sesión."""
         canonical = resolve_model(model)
         if canonical not in self._pulled:
-            print(f"OllamaClient: Pulling model '{canonical}'...")
+            print(f"OllamaClient: Intentando descargar modelo '{canonical}'...")
             try:
+                # Comprobar primero si Ollama está accesible
+                import httpx
+                try:
+                    httpx.get(self.host, timeout=2.0)
+                except Exception:
+                    print(f"OllamaClient: Error de conexión con Ollama en {self.host}. Asegúrate de que Ollama esté ejecutándose.")
+                    return
+
                 ollama.pull(canonical)
                 self._pulled.add(canonical)
-                print(f"OllamaClient: Model '{canonical}' ready.")
+                print(f"OllamaClient: Modelo '{canonical}' listo.")
             except Exception as exc:
-                print(f"OllamaClient: Warning — could not pull '{canonical}': {exc}")
+                print(f"OllamaClient: Advertencia — no se pudo descargar '{canonical}': {exc}")
 
     def _pull_all_models(self):
         """Descarga todos los modelos de agentes registrados."""
@@ -117,17 +131,9 @@ class OllamaClient:
     ) -> str:
         """
         Genera una respuesta de texto del modelo especificado.
-
-        Args:
-            model: Nombre del modelo o alias.
-            prompt: Texto de entrada.
-            options: Opciones de generación (temperature, num_predict, etc.).
-            **kwargs: Argumentos adicionales para ollama.generate.
-
-        Returns:
-            Texto generado o mensaje de error.
         """
         canonical = resolve_model(model)
+        self._pull_model(canonical)
         try:
             params: Dict[str, Any] = {"model": canonical, "prompt": prompt}
             if options:
@@ -136,8 +142,13 @@ class OllamaClient:
             response = ollama.generate(**params)
             return response["response"]
         except Exception as exc:
-            print(f"OllamaClient: Error generating from '{canonical}': {exc}")
-            return f"Error: {exc}"
+            # Error de conexión más limpio
+            if "Connection" in str(exc) or "failed to connect" in str(exc).lower():
+                msg = f"No se pudo conectar con Ollama ({self.host}). Por favor verifica que esté iniciado."
+            else:
+                msg = f"Error generando desde '{canonical}': {exc}"
+            print(f"OllamaClient: {msg}")
+            return f"Error: {msg}"
 
     def chat(
         self,
@@ -148,17 +159,9 @@ class OllamaClient:
     ) -> str:
         """
         Genera una respuesta de chat del modelo especificado.
-
-        Args:
-            model: Nombre del modelo o alias.
-            messages: Lista de mensajes [{'role': ..., 'content': ...}].
-            options: Opciones de generación.
-            **kwargs: Argumentos adicionales para ollama.chat.
-
-        Returns:
-            Contenido del mensaje de respuesta o mensaje de error.
         """
         canonical = resolve_model(model)
+        self._pull_model(canonical)
         try:
             params: Dict[str, Any] = {"model": canonical, "messages": messages}
             if options:
@@ -167,8 +170,13 @@ class OllamaClient:
             response = ollama.chat(**params)
             return response["message"]["content"]
         except Exception as exc:
-            print(f"OllamaClient: Error chatting with '{canonical}': {exc}")
-            return f"Error: {exc}"
+            # Error de conexión más limpio
+            if "Connection" in str(exc) or "failed to connect" in str(exc).lower():
+                msg = f"No se pudo conectar con Ollama ({self.host}). Por favor verifica que esté iniciado."
+            else:
+                msg = f"Error en chat con '{canonical}': {exc}"
+            print(f"OllamaClient: {msg}")
+            return f"Error: {msg}"
 
     def generate_for_agent(
         self,

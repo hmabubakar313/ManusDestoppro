@@ -1,1 +1,1 @@
-from .browser_automation import BrowserAutomation
+from browser.browser_automation import BrowserAutomation

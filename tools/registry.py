@@ -9,7 +9,7 @@ Mantiene la API original y añade soporte para las nuevas herramientas locales:
 """
 
 from typing import Dict, List, Optional, Type, Any
-from .base import BaseTool, ToolSchema
+from tools.base import BaseTool, ToolSchema
 
 
 class ToolRegistry:
@@ -130,6 +130,12 @@ class ToolRegistry:
                 import importlib
                 module = importlib.import_module(module_path)
                 cls = getattr(module, class_name)
-                self.register_tool(cls())
+                # Intentar instanciar. Si requiere argumentos (como PythonInterpreterTool), 
+                # se registrará manualmente más tarde en el AgentLoop.
+                try:
+                    self.register_tool(cls())
+                except TypeError:
+                    # Probablemente requiere argumentos, ignorar en auto-registro
+                    pass
             except Exception as exc:
                 print(f"ToolRegistry: No se pudo registrar {class_name}: {exc}")

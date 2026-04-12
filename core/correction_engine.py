@@ -14,8 +14,8 @@ import json
 import traceback
 from typing import Dict, Any, Optional
 
-from ..memory.state_manager import PersistentStateManager
-from ..core.ollama_client import OllamaClient
+from memory.state_manager import PersistentStateManager
+from core.ollama_client import OllamaClient
 
 
 # Prompt de sistema del Critic para análisis de errores

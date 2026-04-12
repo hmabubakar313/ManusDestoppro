@@ -3,9 +3,9 @@ import json
 from typing import Annotated, Dict, List, Literal, TypedDict, Union, Any, Optional
 from langgraph.graph import StateGraph, END
 
-from ..core.ollama_client import OllamaClient
-from ..tools.registry import ToolRegistry
-from ..memory.memory_layer import MemoryLayer
+from core.ollama_client import OllamaClient
+from tools.registry import ToolRegistry
+from memory.memory_layer import MemoryLayer
 
 # Definir tipos de mensajes locales para evitar dependencias de langchain_core si es posible,
 # pero como LangGraph suele usarlos, mantendremos una estructura compatible.

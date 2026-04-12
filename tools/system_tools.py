@@ -15,8 +15,8 @@ import subprocess
 import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional, TYPE_CHECKING
-
-from .base import BaseTool
+from pydantic import ConfigDict
+from tools.base import BaseTool
 
 
 # ---------------------------------------------------------------------------
@@ -191,8 +191,7 @@ class FileOperationsTool(BaseTool):
         str(Path.home()),
     )
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     async def execute(self, action: str = "list", **kwargs) -> Dict[str, Any]:
         """Ejecuta una operación de archivo."""

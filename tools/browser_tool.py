@@ -1,7 +1,7 @@
 import asyncio
 from typing import Dict, Any, Optional
-from .base import BaseTool, ToolSchema
-from ..browser.browser_automation import BrowserAutomation
+from tools.base import BaseTool, ToolSchema
+from browser.browser_automation import BrowserAutomation
 
 
 class BrowserTool(BaseTool):
@@ -10,22 +10,23 @@ class BrowserTool(BaseTool):
     Proporciona acceso a funcionalidades de navegación, captura y login.
     """
     
-    def __init__(self):
+    name: str = "browser_tool"
+    description: str = "Automatiza interacciones del navegador: navegación, clics, escritura, capturas y login."
+    tool_type: str = "workflow"
+
+    def __init__(self, **data):
         """Inicializa la herramienta del navegador."""
-        super().__init__(
-            name="browser_tool",
-            description="Automatiza interacciones del navegador: navegación, clics, escritura, capturas y login.",
-            tool_type="browser"
-        )
-        self.browser = BrowserAutomation(headless=True)
+        super().__init__(**data)
+        # Usar object.__setattr__ para evitar conflictos con Pydantic
+        object.__setattr__(self, '_browser', BrowserAutomation(headless=True))
         self._setup_schemas()
     
     def _setup_schemas(self):
         """Configura los esquemas de entrada y salida."""
-        self.input_schema = ToolSchema(
-            name="browser_action",
-            description="Acción a realizar en el navegador",
-            parameters={
+        self.input_schema = {
+            "name": "browser_action",
+            "description": "Acción a realizar en el navegador",
+            "parameters": {
                 "type": "object",
                 "properties": {
                     "action": {
@@ -66,16 +67,16 @@ class BrowserTool(BaseTool):
                     }
                 },
                 "required": ["action"]
-            },
-            output_schema={
-                "type": "object",
-                "properties": {
-                    "success": {"type": "boolean"},
-                    "result": {"type": "string"},
-                    "data": {"type": "object"}
-                }
             }
-        )
+        }
+        self.output_schema = {
+            "type": "object",
+            "properties": {
+                "success": {"type": "boolean"},
+                "result": {"type": "string"},
+                "data": {"type": "object"}
+            }
+        }
     
     async def execute(self, **kwargs) -> Dict[str, Any]:
         """
@@ -100,117 +101,48 @@ class BrowserTool(BaseTool):
             if action == "navigate":
                 url = kwargs.get("url")
                 if not url:
-                    return {"success": False, "result": "URL no especificada"}
-                
-                success = await self.browser.navigate_to(url)
-                return {
-                    "success": success,
-                    "result": f"Navegación a {url}: {'exitosa' if success else 'fallida'}",
-                    "data": {"url": self.browser.state.current_url, "title": self.browser.state.title}
-                }
+                    return {"success": False, "result": "URL requerida para navegación"}
+                return await self._browser.navigate(url)
             
             elif action == "click":
                 selector = kwargs.get("selector")
                 if not selector:
-                    return {"success": False, "result": "Selector no especificado"}
-                
-                success = await self.browser.click(selector)
-                return {
-                    "success": success,
-                    "result": f"Clic en {selector}: {'exitoso' if success else 'fallido'}"
-                }
+                    return {"success": False, "result": "Selector requerido para clic"}
+                return await self._browser.click(selector)
             
             elif action == "type":
                 selector = kwargs.get("selector")
                 text = kwargs.get("text")
-                if not selector or not text:
-                    return {"success": False, "result": "Selector o texto no especificado"}
-                
-                success = await self.browser.type_text(selector, text)
-                return {
-                    "success": success,
-                    "result": f"Texto escrito en {selector}: {'exitoso' if success else 'fallido'}"
-                }
+                if not selector or text is None:
+                    return {"success": False, "result": "Selector y texto requeridos para escribir"}
+                return await self._browser.type(selector, text)
             
             elif action == "screenshot":
-                filename = kwargs.get("filename")
-                filepath = await self.browser.take_screenshot(filename)
-                return {
-                    "success": filepath is not None,
-                    "result": f"Captura guardada en {filepath}" if filepath else "Error al capturar",
-                    "data": {"path": filepath}
-                }
+                path = kwargs.get("path", "screenshot.png")
+                return await self._browser.screenshot(path)
             
             elif action == "get_text":
-                text = await self.browser.get_page_text()
-                return {
-                    "success": text is not None,
-                    "result": "Texto obtenido exitosamente",
-                    "data": {"text": text[:500] if text else ""}
-                }
-            
-            elif action == "get_content":
-                content = await self.browser.get_page_content()
-                return {
-                    "success": content is not None,
-                    "result": "Contenido obtenido exitosamente",
-                    "data": {"content_length": len(content) if content else 0}
-                }
+                selector = kwargs.get("selector")
+                if not selector:
+                    return {"success": False, "result": "Selector requerido para obtener texto"}
+                return await self._browser.get_text(selector)
             
             elif action == "login":
-                username = kwargs.get("username")
-                password = kwargs.get("password")
-                username_selector = kwargs.get("username_selector")
-                password_selector = kwargs.get("password_selector")
-                submit_selector = kwargs.get("submit_selector")
-                
-                if not all([username, password, username_selector, password_selector, submit_selector]):
-                    return {"success": False, "result": "Parámetros de login incompletos"}
-                
-                success = await self.browser.login(
-                    username_selector, password_selector, username, password, submit_selector
+                return await self._browser.login(
+                    kwargs.get("url"),
+                    kwargs.get("username"),
+                    kwargs.get("password"),
+                    kwargs.get("username_selector"),
+                    kwargs.get("password_selector"),
+                    kwargs.get("submit_selector")
                 )
-                return {
-                    "success": success,
-                    "result": f"Login para {username}: {'exitoso' if success else 'fallido'}"
-                }
-            
-            elif action == "wait_for_selector":
-                selector = kwargs.get("selector")
-                timeout = kwargs.get("timeout", 5000)
-                if not selector:
-                    return {"success": False, "result": "Selector no especificado"}
-                
-                success = await self.browser.wait_for_selector(selector, timeout)
-                return {
-                    "success": success,
-                    "result": f"Elemento {selector}: {'encontrado' if success else 'no encontrado'}"
-                }
-            
-            elif action == "find_elements":
-                selector = kwargs.get("selector")
-                if not selector:
-                    return {"success": False, "result": "Selector no especificado"}
-                
-                elements = await self.browser.find_elements(selector)
-                return {
-                    "success": elements is not None,
-                    "result": f"Elementos encontrados: {len(elements) if elements else 0}",
-                    "data": {"elements": elements or []}
-                }
             
             elif action == "close":
-                success = await self.browser.close_browser()
-                return {
-                    "success": success,
-                    "result": "Navegador cerrado exitosamente" if success else "Error al cerrar navegador"
-                }
+                await self._browser.close()
+                return {"success": True, "result": "Navegador cerrado"}
             
             else:
-                return {
-                    "success": False,
-                    "result": f"Acción desconocida: {action}"
-                }
+                return {"success": False, "result": f"Acción desconocida: {action}"}
         
         except Exception as e:
             return {

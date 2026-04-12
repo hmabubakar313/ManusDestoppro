@@ -37,7 +37,7 @@ try:
     from core.permissions import PermissionManager, PermissionStatus
 except ImportError:
     try:
-        from ..core.permissions import PermissionManager, PermissionStatus
+        from core.permissions import PermissionManager, PermissionStatus
     except ImportError:
         PermissionManager = None
         PermissionStatus = None

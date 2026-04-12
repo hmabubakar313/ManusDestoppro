@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 
-from .memory_layer import MemoryLayer
+from memory.memory_layer import MemoryLayer
 
 
 def _default_data_path() -> str:

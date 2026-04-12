@@ -1,6 +1,6 @@
 from typing import Any, Dict
-from .base import BaseTool, ToolSchema
-from ..executor.code_executor import CodeExecutor
+from tools.base import BaseTool, ToolSchema
+from executor.code_executor import CodeExecutor
 
 class PythonInterpreterTool(BaseTool):
     """Tool that executes Python code in a secure E2B sandbox."""

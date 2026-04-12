@@ -1,3 +1,3 @@
-from .async_manager import AsyncManager
-from .reflection import ReflectionSystem
-from .agent_loop import AgentLoop
+from core.async_manager import AsyncManager
+from core.reflection import ReflectionSystem
+from core.agent_loop import AgentLoop

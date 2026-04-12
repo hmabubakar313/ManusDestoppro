@@ -21,17 +21,17 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 try:
-    from .ollama_client import OllamaClient
+    from core.ollama_client import OllamaClient
 except ImportError:
     from core.ollama_client import OllamaClient
 
 try:
-    from ..tools.registry import ToolRegistry
+    from tools.registry import ToolRegistry
 except ImportError:
     from tools.registry import ToolRegistry
 
 try:
-    from ..memory.memory_layer import MemoryLayer
+    from memory.memory_layer import MemoryLayer
 except ImportError:
     from memory.memory_layer import MemoryLayer
 

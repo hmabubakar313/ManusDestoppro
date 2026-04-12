@@ -3,7 +3,7 @@ from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 from enum import Enum
 
-from .ollama_client import OllamaClient
+from core.ollama_client import OllamaClient
 
 class ReflectionDecision(str, Enum):
     CONTINUE = "continue"

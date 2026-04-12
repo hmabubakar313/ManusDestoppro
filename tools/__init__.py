@@ -1,21 +1,21 @@
-from .base import BaseTool
-from .registry import ToolRegistry
-from .file_reader import FileReaderTool
-from .http_request import HTTPRequestTool
-from .python_interpreter import PythonInterpreterTool
+from tools.base import BaseTool
+from tools.registry import ToolRegistry
+from tools.file_reader import FileReaderTool
+from tools.http_request import HttpRequestTool
+from tools.python_interpreter import PythonInterpreterTool
 
 # Nuevas herramientas locales (v2)
 try:
-    from .browser_tool import BrowserTool
+    from tools.browser_tool import BrowserTool
 except ImportError:
     pass
 
 try:
-    from .system_tools import FileOperationsTool, GPUDetector
+    from tools.system_tools import FileOperationsTool, GPUDetector
 except ImportError:
     pass
 
 try:
-    from .launch_app import LaunchAppTool
+    from tools.launch_app import LaunchAppTool
 except ImportError:
     pass

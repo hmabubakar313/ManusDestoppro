@@ -1,7 +1,7 @@
 import os
 import asyncio
 from typing import Any, Dict, Optional
-from ..sandbox.sandbox_manager import SandboxManager, RuntimeType
+from sandbox.sandbox_manager import SandboxManager, RuntimeType
 
 class CodeExecutor:
     """

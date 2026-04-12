@@ -17,11 +17,11 @@ from typing import List, Dict, Any, Optional, TypedDict
 
 from langgraph.graph import StateGraph, END
 
-from ..core.multi_agent_system import MultiAgentSystem
-from ..core.correction_engine import CorrectionEngine
-from ..memory.state_manager import PersistentStateManager
-from ..tasks.task_state import TaskState, TaskStep, TaskStatus, StepStatus
-from ..planner.task_divider import TaskDivider, TaskDivision
+from core.multi_agent_system import MultiAgentSystem
+from core.correction_engine import CorrectionEngine
+from memory.state_manager import PersistentStateManager
+from tasks.task_state import TaskState, TaskStep, TaskStatus, StepStatus
+from planner.task_divider import TaskDivider, TaskDivision
 
 
 # ---------------------------------------------------------------------------

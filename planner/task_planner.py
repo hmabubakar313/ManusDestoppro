@@ -17,17 +17,17 @@ from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 
 try:
-    from ..core.ollama_client import OllamaClient
+    from core.ollama_client import OllamaClient
 except ImportError:
     from core.ollama_client import OllamaClient
 
 try:
-    from ..tasks.task_state import TaskStep, TaskState, TaskStatus
+    from tasks.task_state import TaskStep, TaskState, TaskStatus
 except ImportError:
     from tasks.task_state import TaskStep, TaskState, TaskStatus
 
 try:
-    from ..tools.registry import ToolRegistry
+    from tools.registry import ToolRegistry
 except ImportError:
     from tools.registry import ToolRegistry
 

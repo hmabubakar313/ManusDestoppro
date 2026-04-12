@@ -3,10 +3,10 @@ import traceback
 import json
 from typing import Any, Dict, Optional, List
 from pydantic import BaseModel, Field
-from .code_executor import CodeExecutor
-from ..tools.registry import ToolRegistry
-from ..memory.memory_layer import MemoryLayer
-from ..tasks.task_state import TaskStep, StepStatus
+from executor.code_executor import CodeExecutor
+from tools.registry import ToolRegistry
+from memory.memory_layer import MemoryLayer
+from tasks.task_state import TaskStep, StepStatus
 
 class CodeAttempt(BaseModel):
     code: str = Field(description="The Python code executed.")
